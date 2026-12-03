@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../js";
 
 :root { font: 16px/1.5 system-ui, sans-serif; color: #271f26; background: #f7f3f5; }
 body { margin: 0; }
