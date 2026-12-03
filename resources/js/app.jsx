@@ -344,7 +344,7 @@ export function Presentation({
                     {browserDemo && <p>Demo nel browser. Usa dati fittizi: non vengono creati account reali.</p>}
                 </div>
                 <Account onSuccess={onAccountSuccess} accountRequest={accountRequest} browserDemo={browserDemo} />
-            </section>
+            </section>}
         </main>
     </div>;
 }
