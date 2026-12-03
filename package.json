@@ -1,0 +1,19 @@
+{
+  "name": "vetrinasmart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:demo": "vite build --config vite.demo.config.js"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.0"
+  }
+}

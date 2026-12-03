@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${VETRINASMART_PORT:-8000}:8000"
+    environment:
+      APP_NAME: VetrinaSmart
+      APP_ENV: local
+      APP_LOCALE: it
+      APP_FALLBACK_LOCALE: en
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:${VETRINASMART_PORT:-8000}
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailbox
+      MAIL_PORT: 1025
+      MAIL_FROM_ADDRESS: assistenza@vetrinasmart.test
+      MAIL_FROM_NAME: VetrinaSmart
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_DATABASE: vetrinasmart
+      DB_USERNAME: vetrinasmart
+      DB_PASSWORD: vetrinasmart-local
+    volumes:
+      - app_runtime:/runtime
+    depends_on:
+      mailbox:
+        condition: service_started
+      db:
+        condition: service_healthy
+  mailbox:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${VETRINASMART_MAIL_PORT:-8125}:8025"
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: vetrinasmart
+      MYSQL_USER: vetrinasmart
+      MYSQL_PASSWORD: vetrinasmart-local
+      MYSQL_ROOT_PASSWORD: local-root-demo
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --user=$$MYSQL_USER --password=$$MYSQL_PASSWORD $$MYSQL_DATABASE -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+volumes:
+  app_runtime:
+  mysql_data:
