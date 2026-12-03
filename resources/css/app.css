@@ -86,8 +86,26 @@ legend { font-size: .85rem; font-weight: 680; padding-inline: 5px; }
 .presentation-guide p, .presentation-account p { margin-top: 6px; color: #4b5e52; }
 .presentation-account { border-top: 1px solid #dedfd3; display: grid; grid-template-columns: 1fr minmax(0, 1fr); gap: 28px; padding-block: 35px 70px; }
 .presentation-account > div > h2 { font: 500 2.3rem Georgia, serif; }
+.presentation-editor-cta { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.presentation-editor-cta p { max-width: 55ch; }
+.presentation-editor-link {
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 1px solid #9a7965;
+    border-radius: 12px;
+    background: #fffaf3;
+    color: #4a352a;
+    font-weight: 700;
+    text-align: center;
+}
+.presentation-editor-link:hover { background: #f0e2d5; }
 @media (max-width: 760px) {
     .presentation-hero, .presentation-guide, .presentation-account { grid-template-columns: minmax(0, 1fr); }
+    .presentation-editor-cta { gap: 16px; }
     .presentation-example { max-width: 480px; width: 100%; }
 }
 
@@ -143,7 +161,7 @@ legend { font-size: .85rem; font-weight: 680; padding-inline: 5px; }
 .presentation-feature-caption div span { font-size: .82rem; }
 .presentation-arrow { width: 39px; height: 39px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: #fff9ee; color: #412a20; }
 .presentation-beauty { border-top: 1px solid #e3d8c6; padding-block: 35px; display: grid; grid-template-columns: 1fr minmax(0, .85fr); gap: 30px; align-items: center; }
-.presentation-beauty h2 { font: 500 clamp(2rem, 5vw, 3.2rem) Georgia, serif; }
+.presentation-beauty > div:first-child > h2 { font: 500 clamp(2rem, 5vw, 3.2rem) Georgia, serif; }
 .presentation-beauty p { margin-top: 8px; max-width: 39ch; }
 .landing-example-link { min-height: 170px; align-content: space-between; border: 0; padding: 21px; transition: transform .18s; }
 .landing-example-link:hover { transform: translateY(-3px); }

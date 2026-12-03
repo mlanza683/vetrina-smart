@@ -338,9 +338,9 @@ export function Presentation({
                 <div><h2>Un listino, sempre aggiornato</h2><p>Studio Camelia mostra come una vetrina può riunire trattamenti, prezzi e durata in un solo link.</p></div>
                 <div className="presentation-example"><Catalog store={{ ...demo, whatsapp: '' }} preview secondaryHeading /></div>
             </section>
-            {browserDemo && <section id="prova" className="presentation-account shell">
+            {browserDemo && <section id="prova" className="presentation-account presentation-editor-cta shell">
                 <div><h2>Prova l’editor</h2><p>Modifica la vetrina e osserva l’anteprima. Bozza e anteprima salvata restano in questo browser.</p></div>
-                <a className="presentation-primary" href={editorUrl}>Crea la tua vetrina</a>
+                <a className="presentation-editor-link" href={editorUrl}>Crea la tua vetrina</a>
             </section>}
             {!browserDemo && !signedIn && <section id="prova" className="presentation-account shell">
                 <div id="accedi"><span id="recupera" /><h2>Prova il prototipo</h2><p>Puoi creare e visualizzare la tua pagina su questo computer.</p></div>
