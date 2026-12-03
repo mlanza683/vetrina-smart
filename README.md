@@ -62,6 +62,6 @@ Ogni servizio, trattamento, corso o percorso può avere una foto facoltativa. Il
 ## Demo online
 
 [Apri la demo interattiva](https://mlanza683.github.io/vetrina-smart-demo/).
-Include le tre vetrine dimostrative con richieste simulate. L’editor, gli account e il salvataggio richiedono l’applicazione Laravel avviata in locale.
+La demo riusa la presentazione, l’editor e l’anteprima React del prototipo, oltre alle tre vetrine di esempio. Le modifiche della demo si salvano solo nel browser. Account, recupero password e pubblicazione di vetrine condivisibili richiedono l’applicazione Laravel avviata in locale.
 
 Per ricompilare la demo statica, esegui `npm ci` e `npm run build:demo`. Il risultato è in `demo-dist/`.

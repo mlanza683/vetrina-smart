@@ -36,7 +36,7 @@ async function request(path, method, data) {
     return result;
 }
 
-function Catalog({ store, preview = false, secondaryHeading = false }) {
+export function Catalog({ store, preview = false, secondaryHeading = false }) {
     const NameHeading = secondaryHeading ? 'h2' : 'h1';
     const activity = activityFor(store);
     const trainer = store.template === 'trainer';
@@ -173,7 +173,11 @@ function Share({ url }) {
     </section>;
 }
 
-function Editor({ initial }) {
+export function Editor({
+    initial,
+    saveStore = (data) => request('/storefront', 'PUT', data),
+    browserDemo = false,
+}) {
     const [store, setStore] = useState(initial.store ?? blank);
     const [liveUrl, setLiveUrl] = useState(initial.liveUrl);
     const [message, setMessage] = useState('');
@@ -195,9 +199,9 @@ function Editor({ initial }) {
         setBusy(true);
         const services = store.services.map((service) => ({ ...service, price: String(service.price ?? '').replace(',', '.') }));
         try {
-            const result = await request('/storefront', 'PUT', { publish, store: { ...store, services } });
+            const result = await saveStore({ publish, store: { ...store, services } });
             setLiveUrl(result.liveUrl);
-            setMessage(publish ? 'Vetrina attivata in locale.' : 'Bozza salvata.');
+            setMessage(publish ? (browserDemo ? 'Anteprima salvata in questo browser.' : 'Vetrina attivata in locale.') : 'Bozza salvata.');
         } catch (failure) {
             setError(failure.message);
         } finally {
@@ -271,12 +275,14 @@ function Editor({ initial }) {
                 </section>}
                 <div className="flex flex-wrap gap-2">
                     <button className="secondary" disabled={busy || processingImage} value="draft">Salva bozza</button>
-                    <button className="primary" disabled={busy || processingImage} value="publish">Attiva vetrina locale</button>
+                    <button className="primary" disabled={busy || processingImage} value="publish">{browserDemo ? 'Salva anteprima demo' : 'Attiva vetrina locale'}</button>
                 </div>
                 {message && <p role="status">{message}</p>}
                 {error && <p className="error" role="alert">{error}</p>}
             </form>
-            {liveUrl && <Share url={liveUrl} />}
+            {liveUrl && (browserDemo
+                ? <section className="card"><a className="text-button" href={liveUrl}>Apri l’anteprima salvata</a></section>
+                : <Share url={liveUrl} />)}
             <section id="abbonamento" className="card editor-section billing-card">
                 <h2>Piano e pagamenti</h2>
                 <p><strong>Piano demo · gratuito</strong></p>
@@ -289,12 +295,19 @@ function Editor({ initial }) {
     </>;
 }
 
-function Presentation({ signedIn }) {
+export function Presentation({
+    signedIn,
+    editorUrl = '/',
+    homeUrl = '/presentazione',
+    exampleUrl = slug => `/demo/${slug}`,
+    workshopImage = '/demo/workshop-ceramica.jpg',
+    browserDemo = false,
+}) {
     return <div className="presentation">
         <header className="presentation-header">
             <div className="shell flex items-center justify-between gap-4">
-                <a className="brand" href="/presentazione"><span aria-hidden="true">✦</span> VetrinaSmart</a>
-                <a className="presentation-nav" href={signedIn ? '/' : '#accedi'}>{signedIn ? 'Vai all’editor' : 'Accedi'}</a>
+                <a className="brand" href={homeUrl}><span aria-hidden="true">✦</span> VetrinaSmart</a>
+                <a className="presentation-nav" href={signedIn || browserDemo ? editorUrl : '#accedi'}>{signedIn || browserDemo ? 'Vai all’editor' : 'Accedi'}</a>
             </div>
         </header>
         <main>
@@ -303,19 +316,19 @@ function Presentation({ signedIn }) {
                     <h1>Il tuo lavoro merita <em>una pagina.</em></h1>
                     <p>Un listino da mettere in bio, un workshop da far scoprire, un servizio da prenotare. Guarda come può apparire la tua attività online.</p>
                     <div className="presentation-actions">
-                        <a className="presentation-primary" href={signedIn ? '/' : '#prova'}>{signedIn ? 'Vai all’editor' : 'Crea la tua vetrina'}</a>
+                        <a className="presentation-primary" href={signedIn || browserDemo ? editorUrl : '#prova'}>{signedIn ? 'Vai all’editor' : 'Crea la tua vetrina'}</a>
                         <a className="presentation-secondary" href="#landing-demo">Esplora gli esempi ↓</a>
                     </div>
                 </div>
-                <a className="presentation-feature" href="/demo/workshop-ceramica">
-                    <img src="/demo/workshop-ceramica.jpg" alt="Mani che modellano una ciotola al tornio" width="960" height="720" />
+                <a className="presentation-feature" href={exampleUrl('workshop-ceramica')}>
+                    <img src={workshopImage} alt="Mani che modellano una ciotola al tornio" width="960" height="720" />
                     <div className="presentation-feature-caption">
                         <div><span>Workshop di ceramica</span><strong>Atelier Argilla</strong></div>
                         <span className="presentation-arrow" aria-hidden="true">↗</span>
                     </div>
                 </a>
             </section>
-            <ExampleLinks />
+            <ExampleLinks exampleUrl={exampleUrl} />
             <section className="presentation-guide shell" aria-label="Come funziona">
                 <div><h2>Racconta cosa fai</h2><p>Aggiungi nome, descrizione e contatto.</p></div>
                 <div><h2>Componi il listino</h2><p>Inserisci servizi, prezzi e durata. Controlla l’anteprima mentre scrivi.</p></div>
@@ -325,7 +338,11 @@ function Presentation({ signedIn }) {
                 <div><h2>Un listino, sempre aggiornato</h2><p>Studio Camelia mostra come una vetrina può riunire trattamenti, prezzi e durata in un solo link.</p></div>
                 <div className="presentation-example"><Catalog store={{ ...demo, whatsapp: '' }} preview secondaryHeading /></div>
             </section>
-            {!signedIn && <section id="prova" className="presentation-account shell">
+            {browserDemo && <section id="prova" className="presentation-account shell">
+                <div><h2>Prova l’editor</h2><p>Modifica la vetrina e osserva l’anteprima. Bozza e anteprima salvata restano in questo browser.</p></div>
+                <a className="presentation-primary" href={editorUrl}>Crea la tua vetrina</a>
+            </section>}
+            {!browserDemo && !signedIn && <section id="prova" className="presentation-account shell">
                 <div id="accedi"><span id="recupera" /><h2>Prova il prototipo</h2><p>Puoi creare e visualizzare la tua pagina su questo computer.</p></div>
                 <Account onSuccess={() => { location.href = '/'; }} />
             </section>}
@@ -365,4 +382,4 @@ function Studio({ initial }) {
     </>;
 }
 
-createRoot(document.getElementById('root')).render(<Studio initial={window.studio} />);
+if (window.studio) createRoot(document.getElementById('root')).render(<Studio initial={window.studio} />);
