@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export function PasswordForm({ email, token, request, onBack }) {
+export function PasswordForm({ browserDemo = false, email, token, request, onBack }) {
     const reset = Boolean(token);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -12,7 +12,7 @@ export function PasswordForm({ email, token, request, onBack }) {
         setBusy(true);
         setError('');
         try {
-            await request(reset ? '/reimposta-password' : '/recupera-password', 'POST', reset ? { ...fields, token } : fields);
+            await request(reset ? '/reimposta-password' : '/recupera-password', 'POST', browserDemo ? undefined : reset ? { ...fields, token } : fields);
             setDone(true);
             if (reset) history.replaceState(null, '', '/presentazione#accedi');
         } catch (failure) {
@@ -26,7 +26,7 @@ export function PasswordForm({ email, token, request, onBack }) {
         <h2>{reset ? 'Scegli una nuova password' : 'Recupera la password'}</h2>
         {done ? <p role="status">{reset
             ? 'Password aggiornata. Ora puoi accedere con la nuova password.'
-            : 'Se l’indirizzo è associato a un account, riceverai un link per cambiare la password.'}</p> : <>
+            : browserDemo ? 'Recupero simulato. Nessuna email inviata.' : 'Se l’indirizzo è associato a un account, riceverai un link per cambiare la password.'}</p> : <>
             <label className="field">Email<input name="email" type="email" autoComplete="email" defaultValue={email} required maxLength={254} /></label>
             {reset && <>
                 <label className="field">Nuova password<input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={72} required /></label>

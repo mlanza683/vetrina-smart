@@ -1,11 +1,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { Catalog, Editor, Presentation } from '../resources/js/app.jsx';
+import { Catalog, Presentation, Studio } from '../resources/js/app.jsx';
 import { isLandingExample, LandingDemo } from '../resources/js/landing.jsx';
 import workshopImage from '../public/demo/workshop-ceramica.jpg';
 
 const storageKey = 'vetrina-smart:demo:v1';
 const editorUrl = './?vista=editor';
+const sessionKey = 'vetrina-smart:demo-session';
 const previewUrl = './?vista=anteprima';
 const params = new URLSearchParams(location.search);
 const slug = params.get('esempio');
@@ -29,11 +30,19 @@ function saveStore({ publish, store }) {
     return { liveUrl: next.published ? previewUrl : null };
 }
 
-function DemoHeader() {
-    return <header className="top"><div className="shell flex flex-wrap items-center justify-between gap-4">
-        <a className="brand" href="./"><span aria-hidden="true">✦</span> VetrinaSmart</a>
-        <a className="text-button" href={editorUrl}>Vai all’editor</a>
-    </div></header>;
+function isSignedIn() {
+    try { return sessionStorage.getItem(sessionKey) === '1'; }
+    catch { return false; }
+}
+
+function enterDemo() {
+    try { sessionStorage.setItem(sessionKey, '1'); } catch { /* The editor remains accessible. */ }
+    location.href = editorUrl;
+}
+
+function leaveDemo() {
+    try { sessionStorage.removeItem(sessionKey); } catch { /* The demo can still return home. */ }
+    location.href = './';
 }
 
 function DemoApp() {
@@ -45,29 +54,23 @@ function DemoApp() {
     const view = params.get('vista');
     if (view === 'editor') {
         const saved = readSaved();
-        return <>
-            <DemoHeader />
-            <main className="shell workspace editor-workspace">
-                <div className="intro editor-intro">
-                    <h1>La tua vetrina</h1>
-                    <p>Personalizza l’aspetto, aggiungi le informazioni della tua attività e guarda l’anteprima mentre lavori.</p>
-                    <p>Demo senza account. Le modifiche restano in questo browser.</p>
-                </div>
-                <Editor initial={{ store: saved.draft, liveUrl: saved.published ? previewUrl : null }}
-                    saveStore={saveStore} browserDemo />
-            </main>
-        </>;
+        return <Studio initial={{
+            mode: 'editor',
+            store: saved.draft,
+            liveUrl: saved.published ? new URL(previewUrl, location.href).href : null,
+        }} browserDemo homeUrl={editorUrl} presentationUrl="./" logout={leaveDemo} saveStore={({ publish, store }) => {
+            const result = saveStore({ publish, store });
+            return { liveUrl: result.liveUrl ? new URL(result.liveUrl, location.href).href : null };
+        }} />;
     }
     if (view === 'anteprima') {
         const { published } = readSaved();
-        return <>
-            <DemoHeader />
-            {published
-                ? <main className="public-page"><Catalog store={published} preview /></main>
-                : <main className="shell workspace"><p>Salva prima un’anteprima nell’editor.</p></main>}
-        </>;
+        return published
+            ? <main className="public-page"><Catalog store={published} preview /></main>
+            : <main className="shell workspace"><p>Salva prima un’anteprima nell’editor.</p><a href={editorUrl}>Vai all’editor</a></main>;
     }
-    return <Presentation browserDemo editorUrl={editorUrl} homeUrl="./"
+    return <Presentation browserDemo signedIn={isSignedIn()} editorUrl={editorUrl} homeUrl="./"
+        accountRequest={async () => {}} onAccountSuccess={enterDemo}
         exampleUrl={example => './?esempio=' + example} workshopImage={workshopImage} />;
 }
 

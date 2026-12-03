@@ -93,7 +93,7 @@ function Field({ label, ...props }) {
     return <label className="field">{label}<input {...props} /></label>;
 }
 
-function Account({ onSuccess }) {
+function Account({ onSuccess, accountRequest = request, browserDemo = false }) {
     const [register, setRegister] = useState(!['#accedi', '#recupera'].includes(location.hash));
     const [recover, setRecover] = useState(location.hash === '#recupera');
     const [busy, setBusy] = useState(false);
@@ -115,7 +115,8 @@ function Account({ onSuccess }) {
         setBusy(true);
         setError('');
         try {
-            await request(register ? '/account' : '/session', 'POST', Object.fromEntries(new FormData(event.currentTarget)));
+            const fields = browserDemo ? undefined : Object.fromEntries(new FormData(event.currentTarget));
+            await accountRequest(register ? '/account' : '/session', 'POST', fields);
             onSuccess();
         } catch (failure) {
             setError(failure.message);
@@ -124,7 +125,7 @@ function Account({ onSuccess }) {
         }
     }
 
-    if (recover) return <PasswordForm request={request} onBack={() => { location.hash = 'accedi'; setRecover(false); }} />;
+    if (recover) return <PasswordForm request={accountRequest} browserDemo={browserDemo} onBack={() => { location.hash = 'accedi'; setRecover(false); }} />;
 
     return <form className="account card grid gap-4" onSubmit={submit} key={String(register)}>
         <h2>{register ? 'Crea un account locale' : 'Accedi alla tua vetrina'}</h2>
@@ -141,7 +142,7 @@ function Account({ onSuccess }) {
     </form>;
 }
 
-function Share({ url }) {
+function Share({ url, browserDemo = false }) {
     const [qr, setQr] = useState('');
     const [status, setStatus] = useState('');
     useEffect(() => {
@@ -158,7 +159,7 @@ function Share({ url }) {
 
     return <section className="card share">
         <h2>Link e QR locali</h2>
-        <p className="muted">Il link funziona su questo computer mentre il prototipo è in esecuzione.</p>
+        <p className="muted">{browserDemo ? 'Questa anteprima è salvata nel browser in cui l’hai creata.' : 'Il link funziona su questo computer mentre il prototipo è in esecuzione.'}</p>
         <input aria-label="Link vetrina" readOnly value={url} onFocus={(event) => event.target.select()} />
         <div className="flex flex-wrap gap-2">
             <a className="secondary" href={url} target="_blank" rel="noreferrer">Apri vetrina ↗</a>
@@ -275,14 +276,12 @@ export function Editor({
                 </section>}
                 <div className="flex flex-wrap gap-2">
                     <button className="secondary" disabled={busy || processingImage} value="draft">Salva bozza</button>
-                    <button className="primary" disabled={busy || processingImage} value="publish">{browserDemo ? 'Salva anteprima demo' : 'Attiva vetrina locale'}</button>
+                    <button className="primary" disabled={busy || processingImage} value="publish">Attiva vetrina locale</button>
                 </div>
                 {message && <p role="status">{message}</p>}
                 {error && <p className="error" role="alert">{error}</p>}
             </form>
-            {liveUrl && (browserDemo
-                ? <section className="card"><a className="text-button" href={liveUrl}>Apri l’anteprima salvata</a></section>
-                : <Share url={liveUrl} />)}
+            {liveUrl && <Share url={liveUrl} browserDemo={browserDemo} />}
             <section id="abbonamento" className="card editor-section billing-card">
                 <h2>Piano e pagamenti</h2>
                 <p><strong>Piano demo · gratuito</strong></p>
@@ -302,12 +301,14 @@ export function Presentation({
     exampleUrl = slug => `/demo/${slug}`,
     workshopImage = '/demo/workshop-ceramica.jpg',
     browserDemo = false,
+    accountRequest = request,
+    onAccountSuccess = () => { location.href = editorUrl; },
 }) {
     return <div className="presentation">
         <header className="presentation-header">
             <div className="shell flex items-center justify-between gap-4">
                 <a className="brand" href={homeUrl}><span aria-hidden="true">✦</span> VetrinaSmart</a>
-                <a className="presentation-nav" href={signedIn || browserDemo ? editorUrl : '#accedi'}>{signedIn || browserDemo ? 'Vai all’editor' : 'Accedi'}</a>
+                <a className="presentation-nav" href={signedIn ? editorUrl : '#accedi'}>{signedIn ? 'Vai all’editor' : 'Accedi'}</a>
             </div>
         </header>
         <main>
@@ -316,7 +317,7 @@ export function Presentation({
                     <h1>Il tuo lavoro merita <em>una pagina.</em></h1>
                     <p>Un listino da mettere in bio, un workshop da far scoprire, un servizio da prenotare. Guarda come può apparire la tua attività online.</p>
                     <div className="presentation-actions">
-                        <a className="presentation-primary" href={signedIn || browserDemo ? editorUrl : '#prova'}>{signedIn ? 'Vai all’editor' : 'Crea la tua vetrina'}</a>
+                        <a className="presentation-primary" href={signedIn ? editorUrl : '#prova'}>{signedIn ? 'Vai all’editor' : 'Crea la tua vetrina'}</a>
                         <a className="presentation-secondary" href="#landing-demo">Esplora gli esempi ↓</a>
                     </div>
                 </div>
@@ -338,19 +339,24 @@ export function Presentation({
                 <div><h2>Un listino, sempre aggiornato</h2><p>Studio Camelia mostra come una vetrina può riunire trattamenti, prezzi e durata in un solo link.</p></div>
                 <div className="presentation-example"><Catalog store={{ ...demo, whatsapp: '' }} preview secondaryHeading /></div>
             </section>
-            {browserDemo && <section id="prova" className="presentation-account presentation-editor-cta shell">
-                <div><h2>Prova l’editor</h2><p>Modifica la vetrina e osserva l’anteprima. Bozza e anteprima salvata restano in questo browser.</p></div>
-                <a className="presentation-editor-link" href={editorUrl}>Crea la tua vetrina</a>
-            </section>}
-            {!browserDemo && !signedIn && <section id="prova" className="presentation-account shell">
-                <div id="accedi"><span id="recupera" /><h2>Prova il prototipo</h2><p>Puoi creare e visualizzare la tua pagina su questo computer.</p></div>
-                <Account onSuccess={() => { location.href = '/'; }} />
-            </section>}
+            {!signedIn && <section id="prova" className="presentation-account shell">
+                <div id="accedi"><span id="recupera" /><h2>Prova il prototipo</h2><p>Puoi creare e visualizzare la tua pagina su questo computer.</p>
+                    {browserDemo && <p>Demo nel browser. Usa dati fittizi: non vengono creati account reali.</p>}
+                </div>
+                <Account onSuccess={onAccountSuccess} accountRequest={accountRequest} browserDemo={browserDemo} />
+            </section>
         </main>
     </div>;
 }
 
-function Studio({ initial }) {
+export function Studio({
+    initial,
+    homeUrl = '/',
+    presentationUrl = '/presentazione',
+    logout = async () => { await request('/session', 'DELETE'); location.reload(); },
+    saveStore,
+    browserDemo = false,
+}) {
     const [error, setError] = useState('');
     if (initial.mode === 'password-reset') return <main className="shell workspace reset-page">
         <a className="brand" href="/presentazione">✦ VetrinaSmart</a>
@@ -362,11 +368,11 @@ function Studio({ initial }) {
 
     return <>
         <header className="top"><div className="shell flex items-center justify-between gap-4">
-            <a className="brand" href="/"><span aria-hidden="true">✦</span> VetrinaSmart</a>
+            <a className="brand" href={homeUrl}><span aria-hidden="true">✦</span> VetrinaSmart</a>
             <div className="flex items-center gap-4">
-                <a className="text-button" href="/presentazione">Presentazione</a>
+                <a className="text-button" href={presentationUrl}>Presentazione</a>
                 <button className="text-button" onClick={async () => {
-                    try { await request('/session', 'DELETE'); location.reload(); }
+                    try { await logout(); }
                     catch (failure) { setError(failure.message); }
                 }}>Esci</button>
             </div>
@@ -377,7 +383,7 @@ function Studio({ initial }) {
                 <p>Personalizza l’aspetto, aggiungi le informazioni della tua attività e guarda l’anteprima mentre lavori.</p>
             </div>
             {error && <p className="error" role="alert">{error}</p>}
-            <Editor initial={initial} />
+            <Editor initial={initial} saveStore={saveStore} browserDemo={browserDemo} />
         </main>
     </>;
 }
